@@ -7,9 +7,9 @@ import './App.css';
 function App() {
   const [equipo, setEquipo] = useState(null);
 
-  // Persistir sesión en localStorage
+  // Persistir sesión en sessionStorage (solo para esta pestaña)
   useEffect(() => {
-    const sesionGuardada = localStorage.getItem('futbol_sesion');
+    const sesionGuardada = sessionStorage.getItem('futbol_sesion');
     if (sesionGuardada) {
       setEquipo(JSON.parse(sesionGuardada));
     }
@@ -17,12 +17,12 @@ function App() {
 
   const handleLogin = (equipoData) => {
     setEquipo(equipoData);
-    localStorage.setItem('futbol_sesion', JSON.stringify(equipoData));
+    sessionStorage.setItem('futbol_sesion', JSON.stringify(equipoData));
   };
 
   const handleLogout = () => {
     setEquipo(null);
-    localStorage.removeItem('futbol_sesion');
+    sessionStorage.removeItem('futbol_sesion');
   };
 
   if (!equipo) {

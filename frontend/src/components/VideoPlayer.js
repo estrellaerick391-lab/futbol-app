@@ -1,7 +1,14 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import './VideoPlayer.css';
 
 function VideoPlayer({ partido, onClose }) {
+  const [esMobile, setEsMobile] = useState(false);
+
+  // Detectar móvil
+  useEffect(() => {
+    setEsMobile(/Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.userAgent));
+  }, []);
+
   // Cerrar con Escape
   useEffect(() => {
     const handleKey = (e) => {
@@ -21,6 +28,17 @@ function VideoPlayer({ partido, onClose }) {
     ? partido.resultado.split('-').map((s) => s.trim())
     : ['-', '-'];
 
+  const videoDisponible =
+    partido.videoUrl &&
+    !partido.videoUrl.includes('REEMPLAZAR') &&
+    partido.videoUrl.toLowerCase() !== 'por definir' &&
+    partido.videoUrl.toUpperCase() !== 'POR DEFINIRSE';
+
+  // Convertir URL de preview a URL de vista normal para móvil
+  const videoUrlMobile = partido.videoUrl
+    ? partido.videoUrl.replace('/preview', '/view')
+    : '';
+
   return (
     <div
       className="player-overlay"
@@ -31,7 +49,7 @@ function VideoPlayer({ partido, onClose }) {
     >
       <div className="player-container" onClick={(e) => e.stopPropagation()}>
 
-        {/* Header del modal */}
+        {/* Header */}
         <div className="player-header">
           <div className="player-info">
             <h2 className="player-titulo">{partido.titulo}</h2>
@@ -66,14 +84,31 @@ function VideoPlayer({ partido, onClose }) {
 
         {/* Video */}
         <div className="player-video-wrapper">
-          {partido.videoUrl && !partido.videoUrl.includes('REEMPLAZAR') ? (
-            <iframe
-              src={partido.videoUrl}
-              title={partido.titulo}
-              className="player-iframe"
-              allow="autoplay"
-              allowFullScreen
-            />
+          {videoDisponible ? (
+            esMobile ? (
+              // En móvil: botón para abrir en Google Drive directamente
+              <div className="player-mobile-video">
+                <span className="player-mobile-icon">▶️</span>
+                <p>Para ver el video en tu dispositivo, abrilo en Google Drive</p>
+                <a
+                  href={videoUrlMobile}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ver-video"
+                >
+                  Ver video en Google Drive
+                </a>
+                <small>Se abrirá en una nueva pestaña</small>
+              </div>
+            ) : (
+              <iframe
+                src={partido.videoUrl}
+                title={partido.titulo}
+                className="player-iframe"
+                allow="autoplay"
+                allowFullScreen
+              />
+            )
           ) : (
             <div className="player-no-video">
               <span>🎬</span>
@@ -83,7 +118,9 @@ function VideoPlayer({ partido, onClose }) {
           )}
         </div>
 
-        <p className="player-hint">Presioná ESC o hacé clic afuera para cerrar</p>
+        <p className="player-hint">
+          {esMobile ? 'Tocá fuera para cerrar' : 'Presioná ESC o hacé clic afuera para cerrar'}
+        </p>
       </div>
     </div>
   );

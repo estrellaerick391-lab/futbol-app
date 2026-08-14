@@ -1,6 +1,6 @@
-import clientPromise from '../lib/mongodb.js';
+const clientPromise = require('../lib/mongodb');
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   const { id } = req.query;
   const numId = parseInt(id);
 
@@ -19,7 +19,6 @@ export default async function handler(req, res) {
     if (req.method === 'PUT') {
       const partido = await col.findOne({ id: numId });
       if (!partido) return res.status(404).json({ error: 'Partido no encontrado' });
-
       const actualizado = { ...partido, ...req.body };
       await col.replaceOne({ id: numId }, actualizado);
       const { _id, ...sinId } = actualizado;
@@ -36,7 +35,7 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ error: 'Método no permitido' });
   } catch (err) {
-    console.error(err);
+    console.error('Error en /api/partidos/[id]:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });
   }
-}
+};

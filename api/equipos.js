@@ -1,6 +1,6 @@
-import clientPromise from './lib/mongodb.js';
+const clientPromise = require('./lib/mongodb');
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   try {
     const client = await clientPromise;
     const db = client.db('futbolapp');
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ error: 'Método no permitido' });
   } catch (err) {
-    console.error(err);
+    console.error('Error en /api/equipos:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });
   }
-}
+};

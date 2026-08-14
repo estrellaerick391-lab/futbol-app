@@ -1,9 +1,8 @@
 {
   "name": "futbol-app",
   "version": "1.0.0",
-  "type": "module",
   "scripts": {
-    "seed": "node scripts/seed.js"
+    "seed": "node --input-type=module < scripts/seed.js"
   },
   "dependencies": {
     "mongodb": "^6.3.0"

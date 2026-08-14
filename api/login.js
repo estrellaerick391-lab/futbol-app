@@ -1,6 +1,6 @@
-import clientPromise from './lib/mongodb.js';
+const clientPromise = require('./lib/mongodb');
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
   }
@@ -24,11 +24,10 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
     }
 
-    // Devolver datos del equipo sin la contraseña ni el _id de Mongo
     const { password: _, _id, ...equipoSinPassword } = equipo;
     return res.json({ success: true, equipo: equipoSinPassword });
   } catch (err) {
-    console.error(err);
+    console.error('Error en /api/login:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });
   }
-}
+};

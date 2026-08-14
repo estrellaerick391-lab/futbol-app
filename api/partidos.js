@@ -1,6 +1,6 @@
-import clientPromise from './lib/mongodb.js';
+const clientPromise = require('./lib/mongodb');
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   try {
     const client = await clientPromise;
     const db = client.db('futbolapp');
@@ -10,7 +10,6 @@ export default async function handler(req, res) {
       const { equipoId, fecha, dia, horario, categoria } = req.query;
       let query = {};
 
-      // Si no es admin ni espectador, filtrar por equipo
       if (equipoId && equipoId !== '99' && equipoId !== '98') {
         query.equiposInvolucrados = parseInt(equipoId);
       }
@@ -21,7 +20,6 @@ export default async function handler(req, res) {
 
       const partidos = await col.find(query).toArray();
 
-      // Quitar _id de Mongo y ordenar por fecha + horario
       const resultado = partidos
         .map(({ _id, ...p }) => p)
         .sort((a, b) => {
@@ -42,7 +40,7 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ error: 'Método no permitido' });
   } catch (err) {
-    console.error(err);
+    console.error('Error en /api/partidos:', err);
     return res.status(500).json({ error: 'Error interno del servidor' });
   }
-}
+};

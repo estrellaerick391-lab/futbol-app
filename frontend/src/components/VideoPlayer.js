@@ -1,14 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import './VideoPlayer.css';
 
+// Detecta si la URL es de YouTube y extrae el ID del video
+function getYoutubeEmbedUrl(url) {
+  if (!url) return null;
+  // Formatos soportados:
+  // https://www.youtube.com/watch?v=ID
+  // https://youtu.be/ID
+  // https://www.youtube.com/embed/ID
+  const regexes = [
+    /youtube\.com\/watch\?v=([^&]+)/,
+    /youtu\.be\/([^?&]+)/,
+    /youtube\.com\/embed\/([^?&]+)/,
+  ];
+  for (const regex of regexes) {
+    const match = url.match(regex);
+    if (match) return `https://www.youtube.com/embed/${match[1]}?rel=0&modestbranding=1`;
+  }
+  return null;
+}
+
 function VideoPlayer({ partido, onClose }) {
-  const [esMobile, setEsMobile] = useState(false);
-
-  // Detectar móvil
-  useEffect(() => {
-    setEsMobile(/Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.userAgent));
-  }, []);
-
   // Cerrar con Escape
   useEffect(() => {
     const handleKey = (e) => {
@@ -34,8 +46,16 @@ function VideoPlayer({ partido, onClose }) {
     partido.videoUrl.toLowerCase() !== 'por definir' &&
     partido.videoUrl.toUpperCase() !== 'POR DEFINIRSE';
 
-  // Convertir URL de preview a URL de vista normal para móvil
-  const videoUrlMobile = partido.videoUrl
+  // Determinar fuente del video
+  const youtubeEmbedUrl = videoDisponible ? getYoutubeEmbedUrl(partido.videoUrl) : null;
+  const esYoutube = !!youtubeEmbedUrl;
+  const esGoogleDrive = videoDisponible && partido.videoUrl.includes('drive.google.com');
+
+  // URL final para el iframe
+  const iframeSrc = esYoutube ? youtubeEmbedUrl : partido.videoUrl;
+
+  // URL para abrir Drive en nueva pestaña (fallback móvil con Drive)
+  const driveViewUrl = partido.videoUrl
     ? partido.videoUrl.replace('/preview', '/view')
     : '';
 
@@ -85,24 +105,37 @@ function VideoPlayer({ partido, onClose }) {
         {/* Video */}
         <div className="player-video-wrapper">
           {videoDisponible ? (
-            esMobile ? (
-              // En móvil: botón para abrir en Google Drive directamente
-              <div className="player-mobile-video">
-                <span className="player-mobile-icon">▶️</span>
-                <p>Para ver el video en tu dispositivo, abrilo en Google Drive</p>
-                <a
-                  href={videoUrlMobile}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-ver-video"
-                >
-                  Ver video en Google Drive
-                </a>
-                <small>Se abrirá en una nueva pestaña</small>
-              </div>
+            // YouTube: funciona perfecto en desktop y móvil
+            esYoutube ? (
+              <iframe
+                src={iframeSrc}
+                title={partido.titulo}
+                className="player-iframe"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : esGoogleDrive ? (
+              // Google Drive: iframe normal (funciona en desktop)
+              // En móvil se avisa que es mejor YouTube
+              <>
+                <iframe
+                  src={iframeSrc}
+                  title={partido.titulo}
+                  className="player-iframe"
+                  allow="autoplay"
+                  allowFullScreen
+                />
+                <div className="player-drive-mobile-hint">
+                  <span>📱</span>
+                  ¿No carga en móvil?{' '}
+                  <a href={driveViewUrl} target="_blank" rel="noopener noreferrer">
+                    Abrí en Google Drive
+                  </a>
+                </div>
+              </>
             ) : (
               <iframe
-                src={partido.videoUrl}
+                src={iframeSrc}
                 title={partido.titulo}
                 className="player-iframe"
                 allow="autoplay"
@@ -113,14 +146,12 @@ function VideoPlayer({ partido, onClose }) {
             <div className="player-no-video">
               <span>🎬</span>
               <p>Video no disponible aún</p>
-              <small>El administrador debe cargar el enlace de Google Drive</small>
+              <small>El administrador debe cargar el enlace del video</small>
             </div>
           )}
         </div>
 
-        <p className="player-hint">
-          {esMobile ? 'Tocá fuera para cerrar' : 'Presioná ESC o hacé clic afuera para cerrar'}
-        </p>
+        <p className="player-hint">Presioná ESC o tocá afuera para cerrar</p>
       </div>
     </div>
   );

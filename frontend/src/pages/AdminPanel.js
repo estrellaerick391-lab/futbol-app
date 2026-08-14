@@ -412,7 +412,8 @@ function AdminPanel({ equipo, onLogout }) {
                   placeholder="https://drive.google.com/file/d/ID_DEL_VIDEO/preview"
                 />
                 <small>
-                  En Google Drive: Archivo → Obtener enlace → cambiar el final de la URL por <code>/preview</code>
+                  <strong>YouTube (recomendado para móvil):</strong> copiá la URL del video (ej: https://youtu.be/ID o https://youtube.com/watch?v=ID)<br/>
+                  <strong>Google Drive:</strong> Archivo → Obtener enlace → cambiar el final por <code>/preview</code>
                 </small>
               </div>
 

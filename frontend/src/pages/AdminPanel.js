@@ -20,13 +20,29 @@ const partidoVacio = {
   equiposInvolucrados: [],
 };
 
+const equipoVacio = {
+  nombre: '',
+  usuario: '',
+  password: '',
+  escudo: '⚽',
+  categoria: 'Primera División',
+};
+
 function AdminPanel({ equipo, onLogout }) {
   const [partidos, setPartidos] = useState([]);
   const [equipos, setEquipos] = useState([]);
   const [tab, setTab] = useState('partidos');
+
+  // Modal partido
   const [modalAbierto, setModalAbierto] = useState(false);
   const [form, setForm] = useState(partidoVacio);
   const [editandoId, setEditandoId] = useState(null);
+
+  // Modal equipo
+  const [modalEquipoAbierto, setModalEquipoAbierto] = useState(false);
+  const [formEquipo, setFormEquipo] = useState(equipoVacio);
+  const [editandoEquipoId, setEditandoEquipoId] = useState(null);
+
   const [mensaje, setMensaje] = useState('');
   const [cargando, setCargando] = useState(false);
 
@@ -52,10 +68,10 @@ function AdminPanel({ equipo, onLogout }) {
 
   const mostrarMensaje = (msg) => {
     setMensaje(msg);
-    setTimeout(() => setMensaje(''), 3000);
+    setTimeout(() => setMensaje(''), 3500);
   };
 
-  // ── Manejo del formulario de partido ──
+  // ── Partido ──
   const abrirNuevo = () => {
     setForm(partidoVacio);
     setEditandoId(null);
@@ -78,7 +94,6 @@ function AdminPanel({ equipo, onLogout }) {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
 
-    // Auto-completar datos del partido cuando cambian los equipos
     if (name === 'equipoLocalId' || name === 'equipoVisitanteId') {
       const localId = name === 'equipoLocalId' ? parseInt(value) : parseInt(form.equipoLocalId);
       const visitId = name === 'equipoVisitanteId' ? parseInt(value) : parseInt(form.equipoVisitanteId);
@@ -131,6 +146,69 @@ function AdminPanel({ equipo, onLogout }) {
       cargarTodo();
     } catch {
       mostrarMensaje('❌ Error al eliminar');
+    }
+  };
+
+  // ── Equipo ──
+  const abrirNuevoEquipo = () => {
+    setFormEquipo(equipoVacio);
+    setEditandoEquipoId(null);
+    setModalEquipoAbierto(true);
+  };
+
+  const abrirEditarEquipo = (e) => {
+    setFormEquipo({
+      nombre: e.nombre,
+      usuario: e.usuario,
+      password: '',
+      escudo: e.escudo,
+      categoria: e.categoria,
+    });
+    setEditandoEquipoId(e.id);
+    setModalEquipoAbierto(true);
+  };
+
+  const cerrarModalEquipo = () => {
+    setModalEquipoAbierto(false);
+    setFormEquipo(equipoVacio);
+    setEditandoEquipoId(null);
+  };
+
+  const handleEquipoChange = (e) => {
+    const { name, value } = e.target;
+    setFormEquipo((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const guardarEquipo = async () => {
+    if (!formEquipo.nombre || !formEquipo.usuario || (!editandoEquipoId && !formEquipo.password)) {
+      mostrarMensaje('⚠️ Nombre, usuario y contraseña son obligatorios');
+      return;
+    }
+    try {
+      if (editandoEquipoId) {
+        const datos = { ...formEquipo };
+        if (!datos.password) delete datos.password; // no cambiar pass si está vacía
+        await axios.put(`${API}/equipos/${editandoEquipoId}`, datos);
+        mostrarMensaje('✅ Equipo actualizado');
+      } else {
+        await axios.post(`${API}/equipos`, formEquipo);
+        mostrarMensaje('✅ Equipo agregado');
+      }
+      cerrarModalEquipo();
+      cargarTodo();
+    } catch (err) {
+      mostrarMensaje(err.response?.data?.error || '❌ Error al guardar equipo');
+    }
+  };
+
+  const eliminarEquipo = async (id) => {
+    if (!window.confirm('¿Eliminar este equipo? También perderá acceso a la plataforma.')) return;
+    try {
+      await axios.delete(`${API}/equipos/${id}`);
+      mostrarMensaje('✅ Equipo eliminado');
+      cargarTodo();
+    } catch {
+      mostrarMensaje('❌ Error al eliminar equipo');
     }
   };
 
@@ -209,20 +287,8 @@ function AdminPanel({ equipo, onLogout }) {
                         )}
                       </td>
                       <td className="acciones">
-                        <button
-                          className="btn-edit"
-                          onClick={() => abrirEditar(p)}
-                          title="Editar"
-                        >
-                          ✏️
-                        </button>
-                        <button
-                          className="btn-delete"
-                          onClick={() => eliminarPartido(p.id)}
-                          title="Eliminar"
-                        >
-                          🗑️
-                        </button>
+                        <button className="btn-edit" onClick={() => abrirEditar(p)} title="Editar">✏️</button>
+                        <button className="btn-delete" onClick={() => eliminarPartido(p.id)} title="Eliminar">🗑️</button>
                       </td>
                     </tr>
                   ))}
@@ -236,23 +302,42 @@ function AdminPanel({ equipo, onLogout }) {
         {tab === 'equipos' && (
           <div className="admin-section">
             <div className="section-header">
-              <h2>Equipos Registrados</h2>
+              <h2>Gestión de Equipos</h2>
+              <button className="btn-primary" onClick={abrirNuevoEquipo}>
+                + Nuevo Equipo
+              </button>
             </div>
-            <div className="equipos-grid-admin">
-              {equipos.map((e) => (
-                <div key={e.id} className="equipo-card-admin">
-                  <span className="equipo-escudo-admin">{e.escudo}</span>
-                  <div className="equipo-datos">
-                    <strong>{e.nombre}</strong>
-                    <span>@{e.usuario}</span>
-                    <span className="cat-tag">{e.categoria}</span>
-                  </div>
-                </div>
-              ))}
+
+            {cargando && <p className="cargando">Cargando...</p>}
+
+            <div className="admin-table-wrapper">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Usuario</th>
+                    <th>Categoría</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {equipos.map((e) => (
+                    <tr key={e.id}>
+                      <td>
+                        <span className="equipo-escudo-admin">{e.escudo}</span>
+                        <strong style={{ marginLeft: '8px' }}>{e.nombre}</strong>
+                      </td>
+                      <td>@{e.usuario}</td>
+                      <td><span className="cat-tag">{e.categoria}</span></td>
+                      <td className="acciones">
+                        <button className="btn-edit" onClick={() => abrirEditarEquipo(e)} title="Editar">✏️</button>
+                        <button className="btn-delete" onClick={() => eliminarEquipo(e.id)} title="Eliminar">🗑️</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <p className="admin-nota">
-              Para agregar o editar equipos, modificá el archivo <code>backend/data/db.json</code>
-            </p>
           </div>
         )}
       </main>
@@ -260,10 +345,7 @@ function AdminPanel({ equipo, onLogout }) {
       {/* ── MODAL PARTIDO ── */}
       {modalAbierto && (
         <div className="modal-overlay" onClick={cerrarModal}>
-          <div
-            className="modal-content admin-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="modal-content admin-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>{editandoId ? '✏️ Editar Partido' : '➕ Nuevo Partido'}</h3>
               <button className="modal-close" onClick={cerrarModal}>✕</button>
@@ -305,19 +387,15 @@ function AdminPanel({ equipo, onLogout }) {
               <div className="form-row">
                 <div className="form-group">
                   <label>Resultado (ej: 2 - 1)</label>
-                  <input
-                    type="text"
-                    name="resultado"
-                    value={form.resultado}
-                    onChange={handleFormChange}
-                    placeholder="2 - 1"
-                  />
+                  <input type="text" name="resultado" value={form.resultado} onChange={handleFormChange} placeholder="2 - 1" />
                 </div>
                 <div className="form-group">
                   <label>Categoría</label>
                   <select name="categoria" value={form.categoria} onChange={handleFormChange}>
                     <option>Primera División</option>
                     <option>Segunda División</option>
+                    <option>Master</option>
+                    <option>Segunda</option>
                     <option>Infantil</option>
                     <option>Femenino</option>
                   </select>
@@ -346,11 +424,89 @@ function AdminPanel({ equipo, onLogout }) {
             </div>
 
             <div className="modal-footer">
-              <button className="btn-secondary" onClick={cerrarModal}>
-                Cancelar
-              </button>
+              <button className="btn-secondary" onClick={cerrarModal}>Cancelar</button>
               <button className="btn-primary" onClick={guardarPartido}>
                 {editandoId ? 'Guardar cambios' : 'Agregar partido'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL EQUIPO ── */}
+      {modalEquipoAbierto && (
+        <div className="modal-overlay" onClick={cerrarModalEquipo}>
+          <div className="modal-content admin-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{editandoEquipoId ? '✏️ Editar Equipo' : '➕ Nuevo Equipo'}</h3>
+              <button className="modal-close" onClick={cerrarModalEquipo}>✕</button>
+            </div>
+
+            <div className="modal-body admin-form">
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Nombre del equipo *</label>
+                  <input
+                    type="text"
+                    name="nombre"
+                    value={formEquipo.nombre}
+                    onChange={handleEquipoChange}
+                    placeholder="ej: Los Tigres"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Escudo (emoji)</label>
+                  <input
+                    type="text"
+                    name="escudo"
+                    value={formEquipo.escudo}
+                    onChange={handleEquipoChange}
+                    placeholder="ej: 🐯"
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Usuario (para login) *</label>
+                  <input
+                    type="text"
+                    name="usuario"
+                    value={formEquipo.usuario}
+                    onChange={handleEquipoChange}
+                    placeholder="ej: tigres"
+                    disabled={!!editandoEquipoId}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>{editandoEquipoId ? 'Nueva contraseña (dejar vacío para no cambiar)' : 'Contraseña *'}</label>
+                  <input
+                    type="text"
+                    name="password"
+                    value={formEquipo.password}
+                    onChange={handleEquipoChange}
+                    placeholder="ej: tigres123"
+                  />
+                </div>
+              </div>
+
+              <div className="form-group full">
+                <label>Categoría</label>
+                <select name="categoria" value={formEquipo.categoria} onChange={handleEquipoChange}>
+                  <option>Primera División</option>
+                  <option>Segunda División</option>
+                  <option>Master</option>
+                  <option>Infantil</option>
+                  <option>Femenino</option>
+                  <option>Ver Todo</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button className="btn-secondary" onClick={cerrarModalEquipo}>Cancelar</button>
+              <button className="btn-primary" onClick={guardarEquipo}>
+                {editandoEquipoId ? 'Guardar cambios' : 'Agregar equipo'}
               </button>
             </div>
           </div>

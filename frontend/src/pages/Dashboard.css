@@ -1,0 +1,126 @@
+.dashboard {
+  min-height: 100vh;
+  background: var(--bg-dark);
+}
+
+.dashboard-hero {
+  background: linear-gradient(135deg, #0d2137 0%, #1a1a2e 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 2rem 2rem 1.75rem;
+  text-align: center;
+}
+
+.dashboard-hero h2 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.dashboard-hero p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.highlight {
+  color: var(--verde);
+}
+
+.dashboard-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.resultados-info {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 1.5rem;
+  padding-left: 0.25rem;
+}
+
+/* Sección por día */
+.dia-seccion {
+  margin-bottom: 3rem;
+}
+
+.dia-titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+}
+
+.dia-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+  border-radius: 50px;
+  padding: 0.4rem 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+}
+
+.partidos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.25rem;
+}
+
+/* Estados */
+.loading-state,
+.error-state,
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--text-muted);
+}
+
+.loading-spinner {
+  font-size: 3rem;
+  animation: spin 1.5s linear infinite;
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.empty-icon {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.empty-state h3 {
+  font-size: 1.2rem;
+  color: var(--text);
+  margin-bottom: 0.5rem;
+}
+
+.retry-btn {
+  margin-top: 1.5rem;
+  background: rgba(0,200,83,0.15);
+  border: 1px solid var(--verde);
+  color: var(--verde);
+  padding: 0.6rem 1.5rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background 0.2s;
+}
+
+.retry-btn:hover {
+  background: rgba(0,200,83,0.25);
+}
+
+@media (max-width: 600px) {
+  .navbar { padding: 0 1rem; }
+  .equipo-info { display: none; }
+  .dashboard-hero h2 { font-size: 1.2rem; }
+  .dashboard-main { padding: 1.5rem 1rem 3rem; }
+  .partidos-grid { grid-template-columns: 1fr; }
+}

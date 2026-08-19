@@ -1,13 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import './VideoPlayer.css';
 
-// Detecta si la URL es de YouTube y extrae el ID del video
-function getYoutubeEmbedUrl(url) {
+function getEmbedUrl(url) {
   if (!url) return null;
-  // Formatos soportados:
-  // https://www.youtube.com/watch?v=ID
-  // https://youtu.be/ID
-  // https://www.youtube.com/embed/ID
   const regexes = [
     /youtube\.com\/watch\?v=([^&]+)/,
     /youtu\.be\/([^?&]+)/,
@@ -17,20 +12,61 @@ function getYoutubeEmbedUrl(url) {
     const match = url.match(regex);
     if (match) return `https://www.youtube.com/embed/${match[1]}?rel=0&modestbranding=1`;
   }
-  return null;
+  // Google Drive
+  if (url.includes('drive.google.com')) return url;
+  return url;
+}
+
+function esDriveUrl(url) {
+  return url && url.includes('drive.google.com');
+}
+
+function urlValida(url) {
+  return (
+    url &&
+    !url.includes('REEMPLAZAR') &&
+    url.toLowerCase() !== 'por definir' &&
+    url.toUpperCase() !== 'POR DEFINIRSE' &&
+    url.trim() !== ''
+  );
 }
 
 function VideoPlayer({ partido, onClose }) {
+  // Construir lista de cámaras desde el partido
+  // Soporta campo legacy `videoUrl` y nuevo campo `camaras`
+  const buildCamaras = () => {
+    const lista = [];
+
+    // Nuevo campo camaras: [{ label, url }]
+    if (partido.camaras && partido.camaras.length > 0) {
+      partido.camaras.forEach((c) => {
+        if (urlValida(c.url)) lista.push({ label: c.label, url: c.url });
+      });
+    }
+
+    // Compatibilidad con campo legacy videoUrl (si no hay camaras nuevas)
+    if (lista.length === 0 && urlValida(partido.videoUrl)) {
+      lista.push({ label: 'Cámara 1', url: partido.videoUrl });
+    }
+
+    return lista;
+  };
+
+  const camaras = buildCamaras();
+  const [camaraActiva, setCamaraActiva] = useState(0);
+
+  const camara = camaras[camaraActiva];
+  const iframeSrc = camara ? getEmbedUrl(camara.url) : null;
+  const driveViewUrl = camara ? camara.url.replace('/preview', '/view') : '';
+
   // Cerrar con Escape
   useEffect(() => {
-    const handleKey = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
+    const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [onClose]);
 
-  // Bloquear scroll del body mientras el modal está abierto
+  // Bloquear scroll
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = ''; };
@@ -39,25 +75,6 @@ function VideoPlayer({ partido, onClose }) {
   const [gLocal, gVisit] = partido.resultado
     ? partido.resultado.split('-').map((s) => s.trim())
     : ['-', '-'];
-
-  const videoDisponible =
-    partido.videoUrl &&
-    !partido.videoUrl.includes('REEMPLAZAR') &&
-    partido.videoUrl.toLowerCase() !== 'por definir' &&
-    partido.videoUrl.toUpperCase() !== 'POR DEFINIRSE';
-
-  // Determinar fuente del video
-  const youtubeEmbedUrl = videoDisponible ? getYoutubeEmbedUrl(partido.videoUrl) : null;
-  const esYoutube = !!youtubeEmbedUrl;
-  const esGoogleDrive = videoDisponible && partido.videoUrl.includes('drive.google.com');
-
-  // URL final para el iframe
-  const iframeSrc = esYoutube ? youtubeEmbedUrl : partido.videoUrl;
-
-  // URL para abrir Drive en nueva pestaña (fallback móvil con Drive)
-  const driveViewUrl = partido.videoUrl
-    ? partido.videoUrl.replace('/preview', '/view')
-    : '';
 
   return (
     <div
@@ -80,13 +97,7 @@ function VideoPlayer({ partido, onClose }) {
               <span>⏱ {partido.duracion}</span>
             </div>
           </div>
-          <button
-            className="player-close"
-            onClick={onClose}
-            aria-label="Cerrar reproductor"
-          >
-            ✕
-          </button>
+          <button className="player-close" onClick={onClose} aria-label="Cerrar reproductor">✕</button>
         </div>
 
         {/* Marcador */}
@@ -102,29 +113,34 @@ function VideoPlayer({ partido, onClose }) {
           </div>
         </div>
 
+        {/* Selector de cámaras — solo si hay más de una */}
+        {camaras.length > 1 && (
+          <div className="player-camaras">
+            {camaras.map((c, i) => (
+              <button
+                key={i}
+                className={`camara-btn ${camaraActiva === i ? 'active' : ''}`}
+                onClick={() => setCamaraActiva(i)}
+              >
+                📹 {c.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Video */}
         <div className="player-video-wrapper">
-          {videoDisponible ? (
-            // YouTube: funciona perfecto en desktop y móvil
-            esYoutube ? (
+          {camara ? (
+            <>
               <iframe
+                key={iframeSrc}
                 src={iframeSrc}
-                title={partido.titulo}
+                title={`${partido.titulo} - ${camara.label}`}
                 className="player-iframe"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
-            ) : esGoogleDrive ? (
-              // Google Drive: iframe normal (funciona en desktop)
-              // En móvil se avisa que es mejor YouTube
-              <>
-                <iframe
-                  src={iframeSrc}
-                  title={partido.titulo}
-                  className="player-iframe"
-                  allow="autoplay"
-                  allowFullScreen
-                />
+              {esDriveUrl(camara.url) && (
                 <div className="player-drive-mobile-hint">
                   <span>📱</span>
                   ¿No carga en móvil?{' '}
@@ -132,16 +148,8 @@ function VideoPlayer({ partido, onClose }) {
                     Abrí en Google Drive
                   </a>
                 </div>
-              </>
-            ) : (
-              <iframe
-                src={iframeSrc}
-                title={partido.titulo}
-                className="player-iframe"
-                allow="autoplay"
-                allowFullScreen
-              />
-            )
+              )}
+            </>
           ) : (
             <div className="player-no-video">
               <span>🎬</span>

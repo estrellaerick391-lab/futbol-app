@@ -113,6 +113,38 @@
   color: var(--text-muted);
 }
 
+/* Selector de cámaras */
+.player-camaras {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: rgba(0,0,0,0.25);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.camara-btn {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.4rem 1rem;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.camara-btn:hover {
+  background: rgba(255,255,255,0.13);
+}
+
+.camara-btn.active {
+  background: var(--verde);
+  color: #000;
+  border-color: var(--verde);
+}
+
 /* Video */
 .player-video-wrapper {
   position: relative;

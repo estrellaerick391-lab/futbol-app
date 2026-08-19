@@ -17,6 +17,11 @@ const partidoVacio = {
   categoria: 'Primera División',
   duracion: '60 min',
   videoUrl: '',
+  camaras: [
+    { label: 'Cámara 1', url: '' },
+    { label: 'Cámara 2', url: '' },
+    { label: 'Cámara 3', url: '' },
+  ],
   equiposInvolucrados: [],
 };
 
@@ -79,7 +84,21 @@ function AdminPanel({ equipo, onLogout }) {
   };
 
   const abrirEditar = (partido) => {
-    setForm({ ...partido });
+    // Asegurarse de que siempre haya 3 cámaras al editar
+    const camarasBase = [
+      { label: 'Cámara 1', url: '' },
+      { label: 'Cámara 2', url: '' },
+      { label: 'Cámara 3', url: '' },
+    ];
+    const camarasExistentes = partido.camaras && partido.camaras.length > 0
+      ? partido.camaras
+      : [{ label: 'Cámara 1', url: partido.videoUrl || '' }];
+
+    const camarasMerge = camarasBase.map((base, i) =>
+      camarasExistentes[i] ? { ...base, ...camarasExistentes[i] } : base
+    );
+
+    setForm({ ...partido, camaras: camarasMerge });
     setEditandoId(partido.id);
     setModalAbierto(true);
   };
@@ -118,17 +137,37 @@ function AdminPanel({ equipo, onLogout }) {
     setForm((prev) => ({ ...prev, fecha, dia }));
   };
 
+  const handleCamaraChange = (index, value) => {
+    setForm((prev) => {
+      const nuevasCamaras = [...prev.camaras];
+      nuevasCamaras[index] = { ...nuevasCamaras[index], url: value };
+      return { ...prev, camaras: nuevasCamaras };
+    });
+  };
+
   const guardarPartido = async () => {
-    if (!form.equipoLocalId || !form.equipoVisitanteId || !form.fecha || !form.horario || !form.videoUrl) {
-      mostrarMensaje('⚠️ Completá todos los campos obligatorios');
+    const camarasConUrl = form.camaras.filter((c) => c.url && c.url.trim() !== '');
+    if (!form.equipoLocalId || !form.equipoVisitanteId || !form.fecha || !form.horario) {
+      mostrarMensaje('⚠️ Completá equipo local, visitante, fecha y horario');
       return;
     }
+    if (camarasConUrl.length === 0) {
+      mostrarMensaje('⚠️ Agregá al menos una URL de video (Cámara 1)');
+      return;
+    }
+    // Guardar solo cámaras con URL y también el videoUrl legacy (cámara 1) para compatibilidad
+    const datosGuardar = {
+      ...form,
+      camaras: camarasConUrl,
+      videoUrl: camarasConUrl[0]?.url || '',
+    };
+
     try {
       if (editandoId) {
-        await axios.put(`${API}/partidos/${editandoId}`, form);
+        await axios.put(`${API}/partidos/${editandoId}`, datosGuardar);
         mostrarMensaje('✅ Partido actualizado');
       } else {
-        await axios.post(`${API}/partidos`, form);
+        await axios.post(`${API}/partidos`, datosGuardar);
         mostrarMensaje('✅ Partido agregado');
       }
       cerrarModal();
@@ -137,8 +176,6 @@ function AdminPanel({ equipo, onLogout }) {
       mostrarMensaje('❌ Error al guardar partido');
     }
   };
-
-  const eliminarPartido = async (id) => {
     if (!window.confirm('¿Eliminar este partido?')) return;
     try {
       await axios.delete(`${API}/partidos/${id}`);
@@ -280,11 +317,12 @@ function AdminPanel({ equipo, onLogout }) {
                       </td>
                       <td>{p.categoria}</td>
                       <td>
-                        {p.videoUrl ? (
-                          <span className="video-ok">✅ Cargado</span>
-                        ) : (
-                          <span className="video-no">❌ Sin video</span>
-                        )}
+                        {(() => {
+                          const n = p.camaras ? p.camaras.filter(c => c.url).length : (p.videoUrl ? 1 : 0);
+                          return n > 0
+                            ? <span className="video-ok">✅ {n} cámara{n > 1 ? 's' : ''}</span>
+                            : <span className="video-no">❌ Sin video</span>;
+                        })()}
                       </td>
                       <td className="acciones">
                         <button className="btn-edit" onClick={() => abrirEditar(p)} title="Editar">✏️</button>
@@ -403,17 +441,24 @@ function AdminPanel({ equipo, onLogout }) {
               </div>
 
               <div className="form-group full">
-                <label>URL del video de Google Drive *</label>
-                <input
-                  type="text"
-                  name="videoUrl"
-                  value={form.videoUrl}
-                  onChange={handleFormChange}
-                  placeholder="https://drive.google.com/file/d/ID_DEL_VIDEO/preview"
-                />
+                <label>🎥 Videos por cámara</label>
+                <div className="camaras-inputs">
+                  {form.camaras.map((camara, i) => (
+                    <div key={i} className="camara-input-row">
+                      <span className="camara-label">📹 {camara.label}</span>
+                      <input
+                        type="text"
+                        value={camara.url}
+                        onChange={(e) => handleCamaraChange(i, e.target.value)}
+                        placeholder={i === 0 ? "URL obligatoria (YouTube o Google Drive)" : "URL opcional"}
+                        className={i === 0 ? 'camara-input-principal' : ''}
+                      />
+                    </div>
+                  ))}
+                </div>
                 <small>
-                  <strong>YouTube (recomendado para móvil):</strong> copiá la URL del video (ej: https://youtu.be/ID o https://youtube.com/watch?v=ID)<br/>
-                  <strong>Google Drive:</strong> Archivo → Obtener enlace → cambiar el final por <code>/preview</code>
+                  <strong>YouTube:</strong> https://youtu.be/ID &nbsp;|&nbsp;
+                  <strong>Google Drive:</strong> terminar la URL en <code>/preview</code>
                 </small>
               </div>
 

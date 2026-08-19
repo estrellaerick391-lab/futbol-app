@@ -176,6 +176,8 @@ function AdminPanel({ equipo, onLogout }) {
       mostrarMensaje('❌ Error al guardar partido');
     }
   };
+
+  const eliminarPartido = async (id) => {
     if (!window.confirm('¿Eliminar este partido?')) return;
     try {
       await axios.delete(`${API}/partidos/${id}`);
